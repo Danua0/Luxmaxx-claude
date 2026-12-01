@@ -68,7 +68,7 @@ import com.luxmaxx.app.ui.theme.TextLo
 import com.luxmaxx.app.ui.theme.Track
 import kotlin.math.roundToInt
 
-private val CardShape = RoundedCornerShape(24.dp)
+private val CardShape = RoundedCornerShape(18.dp)
 
 /** Фон всего приложения: тёмный с тёплым свечением сверху. */
 @Composable
@@ -111,16 +111,8 @@ fun SectionCard(
         modifier
             .fillMaxWidth()
             .clip(CardShape)
-            .background(CardGradient)
-            .drawWithContent {
-                drawContent()
-                // блик по верхней кромке — эффект стекла
-                drawRect(
-                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.06f), Color.Transparent), endY = 60f),
-                    size = androidx.compose.ui.geometry.Size(size.width, 60f),
-                )
-            }
-            .border(1.dp, BorderGradient, CardShape)
+            .background(Surface1)
+            .border(1.dp, StrokeColor, CardShape)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -178,7 +170,6 @@ fun GradientButton(
             .heightIn(min = 52.dp)
             .clip(shape)
             .background(if (enabled) GoldGradient else Brush.linearGradient(listOf(StrokeColor, StrokeColor)))
-            .then(if (enabled) Modifier.shimmer(0.22f, 3200) else Modifier)
             .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.Center,
