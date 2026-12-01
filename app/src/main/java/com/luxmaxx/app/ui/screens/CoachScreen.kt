@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import java.io.File
+import com.luxmaxx.app.data.CoachProposal
 import com.luxmaxx.app.AppViewModel
 import com.luxmaxx.app.ui.components.AiOrb
 import com.luxmaxx.app.ui.components.GradientButton
@@ -82,6 +83,7 @@ import com.luxmaxx.app.ui.theme.TextHi
 import com.luxmaxx.app.ui.theme.TextLo
 
 private val suggestions = listOf(
+    AppViewModel.ADD_FROM_CHAT,
     "Измени мой план тренировок",
     "Разбери мои последние тренировки",
     "Составь меню на день под мои калории",
@@ -97,7 +99,7 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
     val busy by vm.aiBusy.collectAsStateWithLifecycle()
     var input by rememberSaveable { mutableStateOf("") }
     var selectedImagePath by rememberSaveable { mutableStateOf<String?>(null) }
-    val proposedProgram by vm.proposedProgram.collectAsStateWithLifecycle()
+    val proposal = d.coachProposal
     val listState = rememberLazyListState()
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri?.let { vm.importChatPhoto(it)?.let { file -> selectedImagePath?.let { File(it).delete() }; selectedImagePath = file.absolutePath } }
@@ -111,7 +113,7 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
         Box(Modifier.padding(horizontal = 16.dp)) {
             ScreenHeader("AI-тренер", overline = "DeepSeek",
                 subtitle = "Работает со всеми данными приложения и анализирует фото") {
-                if (d.chat.isNotEmpty()) IconButton(onClick = { vm.clearChat() }) { Icon(Icons.Filled.DeleteSweep, "Очистить чат", tint = TextLo) }
+                if (d.chat.isNotEmpty()) IconButton(enabled = !busy, onClick = { vm.clearChat() }) { Icon(Icons.Filled.DeleteSweep, "Очистить чат", tint = TextLo) }
             }
         }
 
@@ -188,13 +190,24 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
             }
         }
 
-        if (proposedProgram != null) {
-            SectionCard("Предложение новой программы") {
-                val plan = proposedProgram!!
-                Text(plan.title, color = TextHi, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(plan.description, color = TextLo, style = MaterialTheme.typography.bodySmall)
+        if (!busy && d.chat.lastOrNull()?.role == "user") {
+            Button(onClick = vm::retryLastChat, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Повторить запрос")
+            }
+        }
+        if (proposal != null) {
+            val add = proposal is CoachProposal.Add
+            val days = when (proposal) {
+                is CoachProposal.Add -> listOf(proposal.day)
+                is CoachProposal.Replace -> proposal.program.days
+            }
+            SectionCard(if (add) "Добавить в тренировки" else "Предложение новой программы") {
                 Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
-                    plan.days.forEach { day ->
+                    if (proposal is CoachProposal.Replace) {
+                        Text(proposal.program.title, color = TextHi, style = MaterialTheme.typography.titleMedium)
+                        Text(proposal.program.description, color = TextLo)
+                    }
+                    days.forEach { day ->
                         Text(day.name, color = TextHi, fontWeight = FontWeight.SemiBold)
                         day.exercises.forEach { ex ->
                             Text("• ${ex.name} — ${ex.sets}×${ex.repMin}–${ex.repMax}", color = TextLo, style = MaterialTheme.typography.bodySmall)
@@ -202,7 +215,7 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GradientButton("Применить программу", onClick = { vm.applyProposedProgram() }, modifier = Modifier.weight(1f))
+                    GradientButton(if (add) "Добавить" else "Применить программу", onClick = { vm.applyProposedProgram() }, modifier = Modifier.weight(1f))
                     Button(onClick = { vm.discardProposedProgram() }) { Text("Отмена") }
                 }
             }
@@ -213,7 +226,7 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(suggestions) { s ->
-                Text(s, color = TextHi, style = MaterialTheme.typography.labelLarge,
+                Text(if (s == AppViewModel.ADD_FROM_CHAT) "В тренировки" else s, color = TextHi, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.clip(CircleShape).background(Surface2).border(1.dp, Stroke, CircleShape)
                         .clickable(enabled = !busy) { vm.sendChat(s) }.padding(horizontal = 14.dp, vertical = 9.dp))
             }

@@ -6,6 +6,7 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -31,9 +32,22 @@ object DeepSeekClient {
         model: String = "deepseek-chat",
         imageJpegBase64: String? = null,   // прикрепляется к последнему сообщению пользователя
         images: List<String> = emptyList(), // несколько фото (base64 JPEG) — тоже к последнему сообщению
-    ): String = withContext(Dispatchers.IO) {
+    ): String {
+        val msg = complete(apiKey, messages, temperature, jsonMode, model, listOfNotNull(imageJpegBase64) + images)
+        return msg.text.ifBlank { throw DeepSeekException("DeepSeek вернул пустой ответ. Повтори запрос.") }
+    }
+
+    suspend fun coach(apiKey: String, messages: List<ChatMessage>, model: String, image: String?, forceAdd: Boolean): CoachAnswer {
+        return readCoachAnswer(forceAdd) {
+            complete(apiKey, messages, 0.4, false, model, listOfNotNull(image), coach = true, forceAdd = forceAdd)
+        }
+    }
+
+    private suspend fun complete(
+        apiKey: String, messages: List<ChatMessage>, temperature: Double, jsonMode: Boolean,
+        model: String, allImages: List<String>, coach: Boolean = false, forceAdd: Boolean = false,
+    ): Completion = withContext(Dispatchers.IO) {
         if (apiKey.isBlank()) throw DeepSeekException("Добавь API-ключ DeepSeek в Профиле")
-        val allImages = listOfNotNull(imageJpegBase64) + images
         val body = buildJsonObject {
             put("model", model.trim())
             put("temperature", temperature)
@@ -56,6 +70,14 @@ object DeepSeekClient {
                     })
                 }
             })
+            if (coach) {
+                put("tools", CoachProtocol.tools)
+                put("thinking", buildJsonObject { put("type", "disabled") })
+                if (forceAdd) put("tool_choice", buildJsonObject {
+                    put("type", "function")
+                    put("function", buildJsonObject { put("name", "add_workout") })
+                })
+            }
             if (jsonMode) put("response_format", buildJsonObject { put("type", "json_object") })
         }
         val conn = (URL(URL_CHAT).openConnection() as HttpURLConnection).apply {
@@ -86,8 +108,7 @@ object DeepSeekClient {
                 )
             }
             val root = json.parseToJsonElement(text).jsonObject
-            root["choices"]!!.jsonArray[0].jsonObject["message"]!!.jsonObject["content"]!!
-                .jsonPrimitive.content.trim()
+            Completion.from(root)
         } catch (e: DeepSeekException) {
             throw e
         } catch (e: java.io.IOException) {

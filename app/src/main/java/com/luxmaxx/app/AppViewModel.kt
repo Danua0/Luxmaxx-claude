@@ -4,6 +4,9 @@ import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.luxmaxx.app.ai.CoachProtocol
+import com.luxmaxx.app.ai.applyCoachProposal
+import com.luxmaxx.app.data.CoachProposal
 import com.luxmaxx.app.ai.DeepSeekClient
 import com.luxmaxx.app.ai.DeepSeekException
 import com.luxmaxx.app.ai.EstimatedFood
@@ -16,9 +19,6 @@ import com.luxmaxx.app.data.FoodEntry
 import com.luxmaxx.app.data.Looks
 import com.luxmaxx.app.data.Profile
 import com.luxmaxx.app.data.Repository
-import com.luxmaxx.app.data.SavedProgram
-import com.luxmaxx.app.data.SavedWorkoutDay
-import com.luxmaxx.app.data.SavedPlannedExercise
 import com.luxmaxx.app.data.SetEntry
 import com.luxmaxx.app.data.WeightEntry
 import com.luxmaxx.app.data.WorkoutLog
@@ -43,22 +43,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.channels.Channel
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 fun today(): String = LocalDate.now().toString()
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = Repository(app)
-    private val _data = MutableStateFlow(repo.load())
+    private val _data = MutableStateFlow(repo.load().let { saved ->
+        saved.copy(chat = saved.chat.filterNot { it.role == "assistant" && it.content.isBlank() })
+    })
     val data: StateFlow<AppData> = _data.asStateFlow()
     private val saveQueue = Channel<AppData>(Channel.CONFLATED)
     private val stateJson = Json { encodeDefaults = true; ignoreUnknownKeys = true }
-    val proposedProgram = MutableStateFlow<SavedProgram?>(null)
     val aiBusy = MutableStateFlow(false)
     val message = MutableStateFlow<String?>(null)   // снекбар
 
@@ -139,20 +134,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     })
                 })
             } ?: Programs.forProfile(it.trainingDays, it.experience)
-            if (d.trainAtHome && d.customProgram == null) HomeWorkouts.toHome(saved, d.homeEquipment) else saved
+            val base = if (d.trainAtHome && d.customProgram == null) HomeWorkouts.toHome(saved, d.homeEquipment) else saved
+            base.copy(days = base.days + d.extraWorkoutDays.map { day ->
+                com.luxmaxx.app.logic.WorkoutDay(day.name, day.exercises.map { ex ->
+                    com.luxmaxx.app.logic.PlannedExercise(ex.name, ex.sets, ex.repMin, ex.repMax, ex.tip)
+                })
+            })
         }
 
     fun applyProposedProgram() {
-        val proposed = proposedProgram.value ?: return
-        mutate { old -> old.copy(
-            customProgram = proposed,
-            profile = old.profile?.copy(trainingDays = proposed.days.size.coerceIn(2, 6)),
-        ) }
-        proposedProgram.value = null
-        message.value = "Новая программа тренировок применена"
+        val pending = data.value.coachProposal ?: return
+        mutate { old ->
+            val updated = old.applyCoachProposal(program(old)?.days.orEmpty().map { it.name })
+            val status = when (pending) {
+                is CoachProposal.Add -> "Добавлено в «Тренировки»: ${updated.extraWorkoutDays.last().name}."
+                is CoachProposal.Replace -> "Программа «${pending.program.title}» применена."
+            }
+            updated.copy(chat = updated.chat + ChatMessage("assistant", status))
+        }
+        message.value = if (pending is CoachProposal.Add) "Тренировка добавлена в список" else "Программа применена"
     }
 
-    fun discardProposedProgram() { proposedProgram.value = null }
+    fun discardProposedProgram() = mutate { it.copy(coachProposal = null) }
 
     fun importChatPhoto(uri: Uri): File? = importFacePhoto(uri, "chat")
 
@@ -385,6 +388,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (aiBusy.value || (text.isBlank() && imagePath.isNullOrBlank())) return
         val userText = text.trim().ifBlank { "Проанализируй прикреплённое фото и дай рекомендации с учётом моих данных в Luxxmaxx." }
         mutate { it.copy(chat = it.chat + ChatMessage("user", userText, imagePath)) }
+        retryLastChat()
+    }
+
+    fun retryLastChat() {
+        if (data.value.chat.lastOrNull()?.role != "user") return
         ai {
             val d = data.value
             // AI получает структурированные данные приложения целиком. Секрет API и внутренние пути к файлам не передаются.
@@ -400,63 +408,30 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 ПОЛНЫЙ КОНТЕКСТ ДАННЫХ ПРИЛОЖЕНИЯ (JSON):
 $contextJson
 
-Ты можешь предложить изменение тренировочной программы. Создавай action ТОЛЬКО если пользователь прямо просит составить, изменить или перестроить программу; при обычном обсуждении или вопросе actions=[] . Не утверждай, что что-либо уже изменено. Если пользователь прямо просит изменить программу, верни JSON с reply и actions
-Действующая программа: ${program(d)}
-Формат ответа: {"reply":"Ответ пользователю","actions":[]}.
-Для замены программы добавь в actions объект {"type":"replace_training_plan","title":"Название","description":"Описание","days":[{"name":"День 1","exercises":[{"name":"Упражнение","sets":3,"repMin":8,"repMax":12,"tip":"Техника"}]}]}.
-Передавай программу целиком. Пользователь увидит её перед применением.
+Отвечай на вопросы обычным текстом. По просьбе добавить одну тренировку в список (в том числе из переписки)
+вызови add_workout с названием дня и упражнениями. Для изменения всей программы по просьбе пользователя
+вызови replace_training_plan. При обсуждении питания, разборе тренировок или вопросе о плане отвечай текстом.
+Сохраняй упражнения и числа из обсуждения. Если их ещё не обсуждали, составь подходящую тренировку.
+После вызова пользователь увидит карточку и сможет сохранить её. Действующая программа: ${program(d)}
 """.trimIndent()
-            val history = d.chat.map { ChatMessage(it.role, it.content) }
-            val imageFile = imagePath?.let { File(it) }
-            val imageBase64 = imageFile?.let { ImageEncoder.toJpegBase64(it) }
-            val raw = DeepSeekClient.chat(
-                d.apiKey,
-                listOf(ChatMessage("system", systemPrompt() + agentRules)) + history,
-                temperature = 0.4,
-                jsonMode = true,
-                model = if (imageBase64 != null) d.visionModel else d.textModel,
-                imageJpegBase64 = imageBase64,
+            val last = d.chat.last()
+            val image = last.imagePath?.let { ImageEncoder.toJpegBase64(File(it)) }
+            val answer = DeepSeekClient.coach(
+                d.apiKey, listOf(ChatMessage("system", systemPrompt() + "\n" + agentRules)) + CoachProtocol.history(d.chat),
+                if (image == null) d.textModel else d.visionModel, image, last.content == ADD_FROM_CHAT,
             )
-            val parsed = runCatching { stateJson.parseToJsonElement(raw).jsonObject }.getOrNull()
-            val reply = parsed?.get("reply")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: raw
-            val plan = runCatching {
-                parsed?.get("actions")?.jsonArray?.firstNotNullOfOrNull { element ->
-                    runCatching { parseProgramAction(element.jsonObject) }.getOrNull()
-                }
-            }.getOrNull()
-            if (plan != null) proposedProgram.value = plan
-            mutate { it.copy(chat = it.chat + ChatMessage("assistant", reply)) }
+            mutate { it.copy(chat = it.chat + ChatMessage("assistant", answer.text),
+                coachProposal = answer.proposal ?: it.coachProposal) }
         }
     }
 
-    private fun parseProgramAction(action: JsonObject): SavedProgram? {
-        if (action["type"]?.jsonPrimitive?.contentOrNull != "replace_training_plan") return null
-        val title = action["title"]?.jsonPrimitive?.contentOrNull?.take(80)?.ifBlank { "Моя программа" } ?: "Моя программа"
-        val description = action["description"]?.jsonPrimitive?.contentOrNull?.take(500) ?: "Программа составлена AI-тренером"
-        val daysJson = action["days"]?.jsonArray ?: return null
-        if (daysJson.isEmpty() || daysJson.size > 7) return null
-        val days = daysJson.mapIndexed { index, dayElement ->
-            val day = dayElement.jsonObject
-            val name = day["name"]?.jsonPrimitive?.contentOrNull?.take(60)?.ifBlank { "День ${index + 1}" } ?: "День ${index + 1}"
-            val exercisesJson = day["exercises"]?.jsonArray ?: JsonArray(emptyList())
-            require(exercisesJson.isNotEmpty() && exercisesJson.size <= 15) { "Некорректное количество упражнений" }
-            val exercises = exercisesJson.map { exElement ->
-                val ex = exElement.jsonObject
-                val exName = ex["name"]?.jsonPrimitive?.contentOrNull?.take(100)?.trim().orEmpty()
-                val sets = ex["sets"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 3
-                val min = ex["repMin"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 8
-                val max = ex["repMax"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 12
-                require(exName.isNotBlank() && sets in 1..8 && min in 1..30 && max in min..40)
-                SavedPlannedExercise(exName, sets, min, max, ex["tip"]?.jsonPrimitive?.contentOrNull?.take(250) ?: "")
-            }
-            SavedWorkoutDay(name, exercises)
-        }
-        return SavedProgram(title, description, days)
+    companion object {
+        const val ADD_FROM_CHAT = "Добавь тренировку из нашего обсуждения в список тренировок"
     }
 
     fun clearChat() {
         data.value.chat.mapNotNull { it.imagePath }.distinct().forEach { File(it).delete() }
-        mutate { it.copy(chat = emptyList()) }
+        mutate { it.copy(chat = emptyList(), coachProposal = null) }
     }
 
     /** Системный промпт с актуальными данными пользователя — чтобы советы были персональными. */
@@ -492,9 +467,8 @@ $contextJson
     }
 
     private fun ai(block: suspend () -> Unit) {
-        if (aiBusy.value) return
+        if (!aiBusy.compareAndSet(false, true)) return
         viewModelScope.launch {
-            aiBusy.value = true
             try { block() } catch (e: DeepSeekException) { message.value = e.message }
             catch (e: Exception) { message.value = "Ошибка: ${e.message}" }
             finally { aiBusy.value = false }
