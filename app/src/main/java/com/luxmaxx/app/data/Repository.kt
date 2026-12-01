@@ -4,8 +4,6 @@ import android.content.Context
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -33,12 +31,10 @@ class Repository(context: Context) {
         loadWarning = null
         unrecoverableCorruption = false
         recoveredFromBackup = false
-        if (!file.exists() && !backup.exists() && !legacyBroken.exists()) return AppData()
+        if (!file.exists() && !backup.exists() && !legacyBroken.exists() && !temp.exists()) return AppData()
 
         fun decode(source: File): AppData = json.decodeFromString(AppData.serializer(), source.readText())
-        fun hasUserData(d: AppData) = d.profile != null || d.weights.isNotEmpty() || d.workouts.isNotEmpty() ||
-            d.foods.isNotEmpty() || d.faceChecks.isNotEmpty() || d.chat.isNotEmpty() || d.apiKey.isNotBlank() ||
-            d.looks != Looks() || d.customProgram != null || d.faceRoutineDone.isNotEmpty()
+        fun hasUserData(d: AppData) = d != AppData()
 
         var current: AppData? = null
         var emptyBackup: AppData? = null
@@ -48,6 +44,17 @@ class Repository(context: Context) {
                 if (hasUserData(current)) return current
             } catch (_: Exception) {
                 // Не трогаем повреждённый файл: пробуем резервные копии.
+            }
+        }
+        // A process can stop after fsync but before the first rename.
+        if (temp.exists()) {
+            val pending = runCatching { decode(temp) }.getOrNull()
+            if (pending != null && hasUserData(pending)) {
+                if (!temp.renameTo(file)) {
+                    unrecoverableCorruption = true
+                }
+                loadWarning = "Восстановлено последнее сохранение."
+                return pending
             }
         }
         if (backup.exists()) {
@@ -96,32 +103,16 @@ class Repository(context: Context) {
                 stream.fd.sync()
             }
             if (file.exists() && !recoveredFromBackup) {
-                try {
-                    Files.copy(file.toPath(), backupTemp.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                    try {
-                        Files.move(backupTemp.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-                    } catch (_: Exception) {
-                        if (backup.exists() && !backup.delete()) throw IOException("Не удалось обновить резервную копию")
-                        if (!backupTemp.renameTo(backup)) throw IOException("Не удалось сохранить резервную копию")
+                file.inputStream().use { input ->
+                    FileOutputStream(backupTemp).use { output ->
+                        input.copyTo(output)
+                        output.fd.sync()
                     }
-                } catch (e: Exception) {
-                    temp.delete()
-                    backupTemp.delete()
-                    throw IOException("Не удалось создать резервную копию данных: ${e.message}", e)
                 }
+                if (!backupTemp.renameTo(backup)) throw IOException("Не удалось обновить резервную копию")
             }
-            try {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-            } catch (_: Exception) {
-                // На некоторых файловых системах ATOMIC_MOVE недоступен.
-                if (temp.exists()) {
-                    if (file.exists() && !backup.exists()) Files.copy(file.toPath(), backup.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                    if (file.exists() && !file.delete()) throw IOException("Не удалось заменить файл данных")
-                    if (!temp.renameTo(file)) throw IOException("Не удалось сохранить файл данных")
-                } else if (!file.exists()) {
-                    throw IOException("Не удалось сохранить файл данных")
-                }
-            }
+            // Same-directory rename on Android atomically replaces the destination.
+            if (!temp.renameTo(file)) throw IOException("Не удалось сохранить файл данных")
             recoveredFromBackup = false
         }
     }
