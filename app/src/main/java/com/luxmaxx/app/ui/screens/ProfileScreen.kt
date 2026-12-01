@@ -109,7 +109,7 @@ fun ProfileScreen(vm: AppViewModel, modifier: Modifier = Modifier, firstRun: Boo
                 Text("Масса. Лицо. Стиль. Один AI-тренер.", style = MaterialTheme.typography.bodyMedium, color = TextLo)
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("💪 Программа", Gold); Pill("🥩 КБЖУ", Green); Pill("✨ Образ", Violet)
+                    Pill("Программа", Gold); Pill("КБЖУ", Green); Pill("Образ", Violet)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("Заполни анкету — рассчитаю калории, белок и подберу программу.",
@@ -124,7 +124,7 @@ fun ProfileScreen(vm: AppViewModel, modifier: Modifier = Modifier, firstRun: Boo
             Box(Modifier.clickable(onClick = onAchievements)) { LevelCard(lvl) }
         }
         if (!firstRun) item {
-            GradientButton("🏆  Все достижения", onClick = onAchievements, modifier = Modifier.fillMaxWidth())
+            GradientButton("Все достижения", onClick = onAchievements, modifier = Modifier.fillMaxWidth())
         }
         item {
             SectionCard("Оформление", icon = Icons.Filled.Palette, accent = Violet) {

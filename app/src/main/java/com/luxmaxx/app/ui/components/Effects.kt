@@ -1,5 +1,14 @@
 package com.luxmaxx.app.ui.components
 
+import com.luxmaxx.app.R
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.shape.CircleShape
+import com.luxmaxx.app.ui.theme.Palette
+import androidx.compose.foundation.layout.heightIn
+import androidx.annotation.DrawableRes
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -12,7 +21,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -33,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -48,11 +55,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.SpanStyle
@@ -64,26 +69,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.luxmaxx.app.ui.theme.Accent3
 import com.luxmaxx.app.ui.theme.AppTheme
-import com.luxmaxx.app.ui.theme.Bg
 import com.luxmaxx.app.ui.theme.Blue
 import com.luxmaxx.app.ui.theme.Display
 import com.luxmaxx.app.ui.theme.Gold
 import com.luxmaxx.app.ui.theme.GoldDeep
 import com.luxmaxx.app.ui.theme.Green
-import com.luxmaxx.app.ui.theme.IsLight
 import com.luxmaxx.app.ui.theme.IsRetro
 import com.luxmaxx.app.ui.theme.Red
 import com.luxmaxx.app.ui.theme.Stroke
 import com.luxmaxx.app.ui.theme.Surface1
-import com.luxmaxx.app.ui.theme.Surface2
 import com.luxmaxx.app.ui.theme.TextHi
 import com.luxmaxx.app.ui.theme.TextLo
 import com.luxmaxx.app.ui.theme.ThemeState
 import com.luxmaxx.app.ui.theme.Violet
-import com.luxmaxx.app.ui.theme.tinted
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.delay
@@ -93,126 +93,22 @@ import kotlinx.coroutines.delay
 // =====================================================================
 
 @Composable
-fun AnimatedBackdrop(modifier: Modifier = Modifier) {
-    if (IsRetro) { SynthwaveBackdrop(ThemeState.palette.theme == AppTheme.MIAMI_NIGHT, modifier); return }
-    val bg = Bg
-    val wash = Gold.copy(alpha = if (IsLight) 0.06f else 0.045f)
-    Canvas(modifier.fillMaxSize()) {
-        drawRect(bg)
-        val center = Offset(size.width, 0f)
-        drawCircle(Brush.radialGradient(listOf(wash, Color.Transparent), center, size.width),
-            size.width, center)
+fun PhotoBackdrop(palette: Palette, modifier: Modifier = Modifier) {
+    val photo = when (palette.theme) {
+        AppTheme.GOLD -> R.drawable.photo_arena
+        AppTheme.LIGHT -> R.drawable.photo_architecture
+        AppTheme.MIAMI -> R.drawable.photo_sunset
+        AppTheme.MIAMI_NIGHT -> R.drawable.photo_concrete
+    }
+    val tint = palette.bg
+    Box(modifier.background(tint)) {
+        Image(painterResource(photo), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+            tint.copy(alpha = if (palette.light) 0.74f else 0.66f),
+            tint.copy(alpha = 0.90f), tint.copy(alpha = 0.96f)
+        ))))
     }
 }
-
-// =====================================================================
-//  Ретро-фон 80-х: закат, солнце в полоску, пальмы и неоновая сетка
-// =====================================================================
-
-@Composable
-fun SynthwaveBackdrop(night: Boolean, modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "sw")
-    val scroll by t.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing)), label = "scroll")
-    val twinkle by t.animateFloat(0.3f, 1f, infiniteRepeatable(tween(1300), RepeatMode.Reverse), label = "tw")
-    val sunPulse by t.animateFloat(0.96f, 1.04f, infiniteRepeatable(tween(4000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "sp")
-    val bg = Bg
-    Canvas(modifier.fillMaxSize()) {
-        val w = size.width; val h = size.height
-        val horizon = h * 0.33f
-        drawRect(bg)
-        // небо
-        val sky = if (night) listOf(Color(0xFF04020B), Color(0xFF12062A), Color(0xFF3A0A4E))
-        else listOf(Color(0xFF1B0836), Color(0xFF55186C), Color(0xFFE2457F), Color(0xFFFF9E5A))
-        drawRect(Brush.verticalGradient(sky, startY = 0f, endY = horizon), size = Size(w, horizon))
-        // звёзды
-        if (night) {
-            val rnd = Random(7)
-            repeat(80) { i ->
-                val sx = rnd.nextFloat() * w; val sy = rnd.nextFloat() * horizon * 0.85f
-                val r = (rnd.nextFloat() * 1.4f + 0.5f) * density * 0.7f
-                val a = (0.35f + rnd.nextFloat() * 0.65f) * (if (i % 3 == 0) twinkle else 1f)
-                drawCircle(Color.White.copy(alpha = a), r, Offset(sx, sy))
-            }
-        }
-        // солнце
-        val sunR = w * 0.29f * sunPulse
-        val sc = Offset(w * 0.5f, horizon - sunR * 0.12f)
-        val glowC = if (night) Color(0xFFFF2E97) else Color(0xFFFF7A59)
-        drawCircle(Brush.radialGradient(listOf(glowC.copy(alpha = 0.55f), Color.Transparent), sc, sunR * 1.9f), sunR * 1.9f, sc)
-        val sunColors = if (night) listOf(Color(0xFFFF6AD5), Color(0xFFFF2E97), Color(0xFF9B1BFF))
-        else listOf(Color(0xFFFFF07A), Color(0xFFFFA445), Color(0xFFFF3D8B))
-        clipRect(0f, 0f, w, horizon) {
-            drawCircle(Brush.verticalGradient(sunColors, startY = sc.y - sunR, endY = sc.y + sunR * 0.6f), sunR, sc)
-            // «жалюзи» на нижней половине солнца
-            val stripe = sky.last()
-            for (i in 0 until 7) {
-                val sy = sc.y - sunR * 0.05f + i * sunR * 0.14f
-                val th = (1.5f + i * 1.3f) * density
-                drawRect(stripe, Offset(sc.x - sunR, sy), Size(sunR * 2, th))
-            }
-        }
-        // пальмы
-        val palmC = if (night) Color(0xFF030108) else Color(0xFF16051F)
-        palm(w * 0.07f, horizon + h * 0.03f, h * 0.24f, 1f, palmC)
-        palm(w * 0.17f, horizon + h * 0.02f, h * 0.16f, 0.6f, palmC)
-        palm(w * 0.95f, horizon + h * 0.035f, h * 0.27f, -1f, palmC)
-        // пол
-        val floorTop = if (night) Color(0xFF14052A) else Color(0xFF2A0B44)
-        drawRect(Brush.verticalGradient(listOf(floorTop, bg), startY = horizon, endY = h), Offset(0f, horizon), Size(w, h - horizon))
-        // перспективная сетка
-        val grid = if (night) Color(0xFF00E5FF) else Color(0xFFFF4FA3)
-        val sw = 1.4f * density
-        for (i in -14..14) {
-            val xh = w / 2 + i * w * 0.045f
-            val xb = w / 2 + i * w * 0.42f
-            drawLine(grid.copy(alpha = 0.30f), Offset(xh, horizon), Offset(xb, h), sw)
-        }
-        for (k in 0 until 16) {
-            val z = (k + scroll) / 16f
-            val yy = horizon + (h - horizon) * z.pow(2.2f)
-            drawLine(grid.copy(alpha = (0.08f + 0.42f * z).coerceAtMost(0.5f)), Offset(0f, yy), Offset(w, yy), sw)
-        }
-        // линия горизонта со свечением
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, grid.copy(alpha = 0.35f), Color.Transparent),
-            startY = horizon - 18 * density, endY = horizon + 18 * density), Offset(0f, horizon - 18 * density), Size(w, 36 * density))
-        drawLine(grid, Offset(0f, horizon), Offset(w, horizon), 2f * density)
-        // затемнение снизу — чтобы карточки читались
-        drawRect(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = 0.6f)), startY = horizon, endY = h),
-            Offset(0f, horizon), Size(w, h - horizon))
-    }
-}
-
-private fun DrawScope.palm(x: Float, baseY: Float, height: Float, lean: Float, color: Color) {
-    val top = Offset(x + lean * height * 0.22f, baseY - height)
-    val tw = height * 0.022f
-    val trunk = Path().apply {
-        moveTo(x - tw * 1.4f, baseY)
-        quadraticBezierTo(x + lean * height * 0.02f - tw, baseY - height * 0.55f, top.x - tw * 0.6f, top.y)
-        lineTo(top.x + tw * 0.6f, top.y)
-        quadraticBezierTo(x + lean * height * 0.02f + tw, baseY - height * 0.55f, x + tw * 1.4f, baseY)
-        close()
-    }
-    drawPath(trunk, color)
-    val len = height * 0.46f
-    for (deg in listOf(190f, 212f, 238f, 262f, 288f, 314f, 338f, 355f)) {
-        val rad = Math.toRadians(deg.toDouble())
-        val dx = cos(rad).toFloat(); val dy = sin(rad).toFloat()
-        val end = Offset(top.x + dx * len, top.y + dy * len * 0.45f + len * 0.42f)
-        val ctrl = Offset(top.x + dx * len * 0.55f, top.y + dy * len * 0.55f - len * 0.12f)
-        val frond = Path().apply {
-            moveTo(top.x, top.y)
-            quadraticBezierTo(ctrl.x, ctrl.y - len * 0.07f, end.x, end.y)
-            quadraticBezierTo(ctrl.x, ctrl.y + len * 0.07f, top.x, top.y + len * 0.04f)
-            close()
-        }
-        drawPath(frond, color)
-    }
-    drawCircle(color, tw * 2.2f, top)
-}
-
-// =====================================================================
-//  Логотип: золотое кольцо + гантель
-// =====================================================================
 
 @Composable
 fun LogoMark(size: Dp = 64.dp, glow: Boolean = true, spin: Boolean = false) {
@@ -278,7 +174,7 @@ fun SplashScreen() {
     }
     LaunchedEffect(Unit) { delay(450); tag.animateTo(1f, tween(600)) }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        AnimatedBackdrop()
+        PhotoBackdrop(ThemeState.palette, Modifier.fillMaxSize())
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value; this.alpha = alpha.value }) {
                 LogoMark(132.dp, spin = true)
@@ -351,49 +247,23 @@ fun AnimatedNumber(value: Int, style: androidx.compose.ui.text.TextStyle, color:
 fun HeroBanner(
     title: String,
     subtitle: String,
-    emoji: String,
-    @Suppress("UNUSED_PARAMETER") colors: List<Color>? = null,
+    @DrawableRes photo: Int,
     accent: Color = Gold,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},
 ) {
-    val t = rememberInfiniteTransition(label = "banner")
-    val float by t.animateFloat(-6f, 6f, infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "f")
-    val spin by t.animateFloat(0f, 360f, infiniteRepeatable(tween(24000, easing = LinearEasing)), label = "s")
-    val shape = RoundedCornerShape(28.dp)
-    Box(
-        modifier.fillMaxWidth().clip(shape)
-            .background(Brush.linearGradient(tinted(accent, if (IsLight) 0.16f else 0.26f)))
-            .border(1.dp, Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), Color.Transparent, accent.copy(alpha = 0.2f))), shape),
-    ) {
-        // декоративная графика
-        Canvas(Modifier.matchParentSize()) {
-            val c = Offset(size.width * 0.82f, size.height * 0.5f)
-            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.45f), Color.Transparent), c, size.height * 0.9f), size.height * 0.9f, c)
-            rotate(spin, c) {
-                for (i in 0 until 3) {
-                    val r = size.height * (0.38f + i * 0.17f)
-                    drawArc(
-                        accent.copy(alpha = 0.35f - i * 0.09f), startAngle = i * 70f, sweepAngle = 220f - i * 40f, useCenter = false,
-                        topLeft = Offset(c.x - r, c.y - r), size = Size(r * 2, r * 2),
-                        style = Stroke(width = (2.5f - i * 0.6f).dp.toPx(), cap = StrokeCap.Round),
-                    )
-                }
-            }
-            // диагональные полосы
-            for (i in 0 until 6) {
-                val x0 = size.width * (0.05f + i * 0.09f)
-                drawLine(Color.White.copy(alpha = 0.025f), Offset(x0, size.height), Offset(x0 + size.height * 0.6f, 0f), 10.dp.toPx())
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.headlineMedium, color = TextHi)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextHi.copy(alpha = 0.7f))
-                content()
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(emoji, fontSize = 56.sp, modifier = Modifier.graphicsLayer { translationY = float })
+    val shape = RoundedCornerShape(20.dp)
+    Box(modifier.fillMaxWidth().heightIn(min = 202.dp).clip(shape).background(Color.Black)) {
+        Image(painterResource(photo), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+            Color.Black.copy(alpha = 0.05f), Color.Black.copy(alpha = 0.54f), Color.Black.copy(alpha = 0.94f)
+        ))))
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 74.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.size(28.dp, 3.dp).background(accent))
+            Text(title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            content()
         }
     }
 }
@@ -486,50 +356,29 @@ fun BarChart(values: List<Int>, labels: List<String>, target: Int, modifier: Mod
 // =====================================================================
 
 @Composable
-fun Medal(emoji: String, color: Color, unlocked: Boolean, size: Dp = 72.dp, progress: Float = 0f) {
+fun Medal(id: String, color: Color, unlocked: Boolean, size: Dp = 72.dp, progress: Float = 0f) {
+    val photo = when (id) {
+        "hair" -> R.drawable.photo_barber
+        "style" -> R.drawable.photo_style
+        "p7", "p30" -> R.drawable.photo_nutrition
+        "r8", "f1", "f14" -> R.drawable.photo_skin
+        "idol" -> R.drawable.photo_portrait
+        "s7", "s30", "ai10" -> R.drawable.photo_concrete
+        "vol10", "vol100", "g2", "g5" -> R.drawable.training_studio
+        else -> R.drawable.photo_strength
+    }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Image(painterResource(photo), null,
+            Modifier.fillMaxSize(0.83f).clip(CircleShape), contentScale = ContentScale.Crop,
+            alpha = if (unlocked) 1f else 0.55f)
         Canvas(Modifier.fillMaxSize()) {
-            val s = this.size.minDimension
-            val c = center
-            if (unlocked) {
-                drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.5f), Color.Transparent), c, s * 0.62f), s * 0.62f, c)
-                // лучи
-                for (i in 0 until 12) {
-                    val a = i * 30.0 * PI / 180
-                    drawLine(
-                        color.copy(alpha = 0.35f),
-                        Offset(c.x + (s * 0.36f * cos(a)).toFloat(), c.y + (s * 0.36f * sin(a)).toFloat()),
-                        Offset(c.x + (s * 0.48f * cos(a)).toFloat(), c.y + (s * 0.48f * sin(a)).toFloat()),
-                        s * 0.03f, StrokeCap.Round,
-                    )
-                }
-            }
-            // зубчатый «орден»
-            val path = Path()
-            val spikes = 16
-            for (i in 0 until spikes * 2) {
-                val r = if (i % 2 == 0) s * 0.40f else s * 0.35f
-                val a = i * PI / spikes
-                val px = c.x + (r * cos(a)).toFloat(); val py = c.y + (r * sin(a)).toFloat()
-                if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
-            }
-            path.close()
-            drawPath(
-                path,
-                if (unlocked) Brush.linearGradient(listOf(color, color.copy(alpha = 0.55f)), Offset(0f, 0f), Offset(s, s))
-                else Brush.linearGradient(listOf(Stroke, Surface2)),
-            )
-            drawCircle(Surface1, s * 0.29f, c)
-            drawCircle(
-                if (unlocked) Color.White.copy(alpha = 0.25f) else TextHi.copy(alpha = 0.06f),
-                s * 0.29f, c, style = Stroke(s * 0.015f),
-            )
-            if (!unlocked && progress > 0f) drawArc(
-                color.copy(alpha = 0.8f), -90f, 360f * progress.coerceIn(0f, 1f), false,
-                Offset(c.x - s * 0.29f, c.y - s * 0.29f), Size(s * 0.58f, s * 0.58f), style = Stroke(s * 0.035f, cap = StrokeCap.Round),
-            )
+            val width = 2.dp.toPx()
+            val top = Offset(width, width)
+            val bounds = Size(this.size.width - 2 * width, this.size.height - 2 * width)
+            drawArc(color.copy(alpha = 0.22f), -90f, 360f, false, top, bounds, style = Stroke(width))
+            val fraction = if (unlocked) 1f else progress.coerceIn(0f, 1f)
+            drawArc(color, -90f, 360f * fraction, false, top, bounds, style = Stroke(width, cap = StrokeCap.Round))
         }
-        Text(emoji, fontSize = (size.value * 0.3f).sp, modifier = Modifier.graphicsLayer { alpha = if (unlocked) 1f else 0.3f })
     }
 }
 

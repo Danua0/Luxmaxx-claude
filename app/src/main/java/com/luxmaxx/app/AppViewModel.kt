@@ -81,7 +81,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Праздничный экран: новая ачивка, новый уровень или завершённая тренировка. */
-    data class Celebration(val emoji: String, val title: String, val subtitle: String, val color: Long = 0xFFFFC14D)
+    data class Celebration(val id: String, val title: String, val subtitle: String, val color: Long = 0xFFFFC14D)
     val celebration = MutableStateFlow<Celebration?>(null)
     private val celebrationQueue = ArrayDeque<Celebration>()
 
@@ -107,12 +107,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (firstSync) d = d.copy(achievementsInit = true)
                 if (fresh.isNotEmpty()) {
                     if (!firstSync) Progress.achievements.filter { it.id in fresh }.forEach {
-                        news += Celebration(it.emoji, "Ачивка: ${it.title}", it.description, it.color)
+                        news += Celebration(it.id, "Ачивка: ${it.title}", it.description, it.color)
                     }
                     d = d.copy(seenAchievements = d.seenAchievements + fresh)
                 }
                 if (lvl.level > d.seenLevel) {
-                    if (!firstSync) news += Celebration(lvl.rank.emoji, "Уровень ${lvl.level}!", "Твой ранг: ${lvl.rank.title}")
+                    if (!firstSync) news += Celebration("level", "Уровень ${lvl.level}!", "Твой ранг: ${lvl.rank.title}")
                     d = d.copy(seenLevel = lvl.level)
                 }
             }
@@ -201,7 +201,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val day = activeDay.value ?: return
         val sets = activeSets.value
         if (sets.isNotEmpty()) {
-            celebrate(Celebration("💪", "Тренировка завершена!",
+            celebrate(Celebration("workout", "Тренировка завершена!",
                 "Объём ${sets.sumOf { it.weight * it.reps }.toInt()} кг · ${sets.size} подходов · +${100 + sets.size * 5} XP"))
             mutate { it.copy(workouts = it.workouts + WorkoutLog(System.currentTimeMillis(), today(), day, sets)) }
         }
@@ -331,11 +331,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             |${if (meImg.isNotEmpty()) "Второе фото — я сейчас." else "Моего фото нет, ориентируйся на мой профиль."}
             |
             |Помоги мне приблизиться к этому образу РЕАЛИСТИЧНО. Разбери по пунктам:
-            |1. 💪 Телосложение: какой у него примерно % жира и какие мышцы доминируют; что мне качать в приоритете, какой вес/состав тела целиться и за какой срок это реально.
-            |2. 🍽 Питание: нужно ли мне сейчас набирать или сначала подсушиться, чтобы прийти к такому виду.
-            |3. 💇 Волосы и уход: стрижка, борода/щетина, брови, кожа — что перенять.
-            |4. 👕 Стиль: как он одевается и что из этого подойдёт мне.
-            |5. ⚖️ Честно: что зависит от генетики и чего не стоит ждать — без самоуничижения, фокус на том, что можно изменить.
+            |1. Телосложение: какой у него примерно % жира и какие мышцы доминируют; что мне качать в приоритете, какой вес/состав тела целиться и за какой срок это реально.
+            |2. Питание: нужно ли мне сейчас набирать или сначала подсушиться, чтобы прийти к такому виду.
+            |3. Волосы и уход: стрижка, борода/щетина, брови, кожа — что перенять.
+            |4. Стиль: как он одевается и что из этого подойдёт мне.
+            |5. Честно: что зависит от генетики и чего не стоит ждать — без самоуничижения, фокус на том, что можно изменить.
             |Не оценивай «красоту» по шкале, будь конкретным и мотивирующим.""".trimMargin()
         val answer = askVision(prompt, idolImg + meImg)
         updateLooks { it.copy(idolAnalysis = answer) }

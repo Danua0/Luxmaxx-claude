@@ -1,5 +1,7 @@
 package com.luxmaxx.app.ui.components
 
+import com.luxmaxx.app.ui.theme.ThemeState
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -74,7 +76,7 @@ private val CardShape = RoundedCornerShape(18.dp)
 @Composable
 fun ScreenBackground(content: @Composable BoxScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Bg)) {
-        AnimatedBackdrop()
+        PhotoBackdrop(ThemeState.palette, Modifier.fillMaxSize())
         content()
     }
 }

@@ -1,5 +1,7 @@
 package com.luxmaxx.app.ui.screens
 
+import com.luxmaxx.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +68,7 @@ import com.luxmaxx.app.ui.components.GoldChip
 import com.luxmaxx.app.ui.components.GradientButton
 import com.luxmaxx.app.ui.components.HeroBanner
 import com.luxmaxx.app.ui.components.IconBadge
-import com.luxmaxx.app.ui.components.MiniMuscleMap
+import com.luxmaxx.app.ui.components.PlannedMuscleLoad
 import com.luxmaxx.app.ui.components.NumberField
 import com.luxmaxx.app.ui.components.Pill
 import com.luxmaxx.app.ui.components.ProgressRing
@@ -107,7 +109,7 @@ fun WorkoutScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            HeroBanner(program.title, program.description, "🏋️", modifier = Modifier.padding(top = 10.dp).enter(0)) {
+            HeroBanner(program.title, program.description, R.drawable.photo_strength, modifier = Modifier.padding(top = 10.dp).enter(0)) {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Pill("${d.workouts.size} трен.", Gold)
                     Pill("PR: ${com.luxmaxx.app.logic.Progress.personalRecords(d)}", Green)
@@ -136,8 +138,8 @@ fun WorkoutScreen(vm: AppViewModel) {
                         Text("${wd.exercises.size} упражнений · ${wd.exercises.sumOf { it.sets }} подходов",
                             style = MaterialTheme.typography.bodySmall, color = TextLo)
                     }
-                    MiniMuscleMap(Muscles.planHeat(wd.exercises), 64.dp)
                 }
+                PlannedMuscleLoad(wd.exercises)
                 wd.exercises.forEach { ex ->
                     Box(Modifier.fillMaxWidth().height(1.dp).background(TextLo.copy(alpha = 0.13f)))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -227,7 +229,7 @@ private fun ActiveWorkout(vm: AppViewModel, dayName: String, exercises: List<Pla
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            ScreenHeader(dayName, overline = "🔴 Идёт тренировка") {
+            ScreenHeader(dayName, overline = "Идёт тренировка") {
                 IconButton(onClick = { vm.cancelWorkout() }) { Icon(Icons.Filled.Close, "Отменить", tint = TextLo) }
             }
         }
@@ -272,7 +274,7 @@ private fun ActiveWorkout(vm: AppViewModel, dayName: String, exercises: List<Pla
             SectionCard(ex.name, icon = if (complete) Icons.Filled.Check else Icons.Filled.FitnessCenter,
                 accent = if (complete) Green else Gold) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Muscles.primary(ex.name)?.let { Pill("🎯 ${it.title}", Violet) }
+                    Muscles.primary(ex.name)?.let { Pill("${it.title}", Violet) }
                     Pill("${ex.sets} × ${ex.repMin}–${ex.repMax}", Blue)
                     Pill("${done.size}/${ex.sets} готово", if (complete) Green else TextLo)
                 }
@@ -280,7 +282,7 @@ private fun ActiveWorkout(vm: AppViewModel, dayName: String, exercises: List<Pla
                     Pill("⇄ Заменить", Gold, Modifier.clickable { swapFor = planned.name })
                     if (swapped) Text("вместо: ${planned.name}", style = MaterialTheme.typography.labelMedium, color = TextLo, maxLines = 1)
                 }
-                if (ex.tip.isNotBlank()) Text("💡 ${ex.tip}", style = MaterialTheme.typography.bodySmall, color = TextLo)
+                if (ex.tip.isNotBlank()) Text("${ex.tip}", style = MaterialTheme.typography.bodySmall, color = TextLo)
                 Text(Programs.progressionHint(ex, last), style = MaterialTheme.typography.bodySmall, color = Gold)
                 if (done.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     done.forEach { (i, s) ->
@@ -339,7 +341,7 @@ private fun PlaceSelector(vm: AppViewModel, home: Boolean, equipment: Set<Equip>
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Surface1).padding(4.dp),
         ) {
-            listOf(false to "🏋️  Зал", true to "🏠  Дом").forEach { (h, label) ->
+            listOf(false to "Зал", true to "Дом").forEach { (h, label) ->
                 val sel = h == home
                 Box(
                     Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
@@ -356,7 +358,7 @@ private fun PlaceSelector(vm: AppViewModel, home: Boolean, equipment: Set<Equip>
                 style = MaterialTheme.typography.bodySmall, color = TextLo)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Equip.entries.forEach { e ->
-                    GoldChip(e in equipment, { vm.toggleEquip(e) }) { Text("${e.emoji} ${e.title}") }
+                    GoldChip(e in equipment, { vm.toggleEquip(e) }) { Text(e.title) }
                 }
             }
             Bullet("+1 подход в каждом упражнении и добивки в конце — дома объём важнее веса", Green)
@@ -389,13 +391,13 @@ private fun SwapDialog(current: String, planned: String, equipment: Set<Equip>, 
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (current != planned) SwapOption("↩  Вернуть: $planned", "по плану", Gold) { onPick(planned) }
-                if (home.isNotEmpty()) Text("🏠 ДОМА", style = MaterialTheme.typography.labelSmall, color = Green)
+                if (home.isNotEmpty()) Text("ДОМА", style = MaterialTheme.typography.labelSmall, color = Green)
                 home.forEach { alt ->
-                    SwapOption(alt.name, (alt.equip?.let { "${it.emoji} ${it.title}" } ?: "вес тела") + " · ${alt.repMin}–${alt.repMax} повт.", Green) {
+                    SwapOption(alt.name, (alt.equip?.let { it.title } ?: "вес тела") + " · ${alt.repMin}–${alt.repMax} повт.", Green) {
                         onPick(alt.name)
                     }
                 }
-                if (gym.isNotEmpty()) Text("🏋️ В ЗАЛЕ", style = MaterialTheme.typography.labelSmall, color = Gold)
+                if (gym.isNotEmpty()) Text("В ЗАЛЕ", style = MaterialTheme.typography.labelSmall, color = Gold)
                 gym.forEach { g -> SwapOption(g, "зал", Gold) { onPick(g) } }
                 if (home.isEmpty() && gym.isEmpty()) Text("Нет подходящих замен для этого упражнения", color = TextLo)
             }

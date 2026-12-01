@@ -54,11 +54,11 @@ val RussoFamily = FontFamily(Font(R.font.russo_one, FontWeight.Normal))
 //  Палитры
 // =====================================================================
 
-enum class AppTheme(val title: String, val subtitle: String, val emoji: String) {
-    GOLD("Золото", "Тёмная классика", "🏆"),
-    LIGHT("Светлая", "Чистый день", "☀️"),
-    MIAMI("Неон Майами", "Закат 80-х", "🌴"),
-    MIAMI_NIGHT("Майами ночь", "Неон в темноте", "🌃"),
+enum class AppTheme(val title: String, val subtitle: String) {
+    GOLD("Золото", "Свет в спортзале"),
+    LIGHT("Светлая", "Стекло и архитектура"),
+    MIAMI("Неон Майами", "Тёплый горизонт"),
+    MIAMI_NIGHT("Майами ночь", "Ночная улица"),
 }
 
 data class Palette(

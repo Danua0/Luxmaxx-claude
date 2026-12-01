@@ -1,5 +1,9 @@
 package com.luxmaxx.app.ui.screens
 
+
+
+import com.luxmaxx.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -182,7 +186,7 @@ private fun HairTab(vm: AppViewModel) {
     val l = d.looks
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            HeroBanner("Волосы", "AI подберёт стрижку под форму лица и уход под твой тип волос", "💈",
+            HeroBanner("Волосы", "AI подберёт стрижку под форму лица и уход под твой тип волос", R.drawable.photo_barber,
                 accent = Red, modifier = Modifier.padding(top = 12.dp).enter(0))
         }
         item {
@@ -255,7 +259,7 @@ private fun StyleTab(vm: AppViewModel) {
     val p = d.profile
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            HeroBanner("Стиль", "Как одеваться, чтобы фигура выглядела мощнее", "🧥",
+            HeroBanner("Стиль", "Как одеваться, чтобы фигура выглядела мощнее", R.drawable.photo_style,
                 accent = Blue, modifier = Modifier.padding(top = 12.dp).enter(0))
         }
         item {
@@ -329,7 +333,7 @@ private fun IdolTab(vm: AppViewModel) {
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
-            HeroBanner("Кумир", "Добавь фото того, на кого хочешь быть похож — AI скажет, что реально перенять", "🏆",
+            HeroBanner("Кумир", "Добавь фото того, на кого хочешь быть похож — AI скажет, что реально перенять", R.drawable.photo_portrait,
                 modifier = Modifier.padding(top = 12.dp).enter(0))
         }
         item {
