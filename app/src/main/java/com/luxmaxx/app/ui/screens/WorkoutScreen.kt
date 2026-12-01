@@ -131,25 +131,25 @@ fun WorkoutScreen(vm: AppViewModel) {
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
+                        if (isNext) Text("СЛЕДУЮЩАЯ", style = MaterialTheme.typography.labelSmall, color = Gold)
                         Text(wd.name, style = MaterialTheme.typography.titleLarge, color = TextHi)
                         Text("${wd.exercises.size} упражнений · ${wd.exercises.sumOf { it.sets }} подходов",
                             style = MaterialTheme.typography.bodySmall, color = TextLo)
                     }
-                    if (isNext) Pill("СЛЕДУЮЩАЯ")
                     MiniMuscleMap(Muscles.planHeat(wd.exercises), 64.dp)
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    wd.exercises.forEach { ex ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(6.dp).clip(CircleShape).background(if (isNext) Gold else TextLo))
-                            Spacer(Modifier.width(10.dp))
-                            Text(ex.name, style = MaterialTheme.typography.bodyMedium, color = TextHi, modifier = Modifier.weight(1f))
-                            Muscles.primary(ex.name)?.let { m ->
-                                Text(m.title, style = MaterialTheme.typography.labelSmall, color = TextLo.copy(alpha = 0.7f),
-                                    modifier = Modifier.padding(end = 8.dp))
+                wd.exercises.forEach { ex ->
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(TextLo.copy(alpha = 0.13f)))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(ex.name, style = MaterialTheme.typography.bodyMedium, color = TextHi)
+                            Muscles.primary(ex.name)?.let { muscle ->
+                                Text(muscle.title, style = MaterialTheme.typography.bodySmall, color = TextLo)
                             }
-                            Text("${ex.sets}×${ex.repMin}–${ex.repMax}", style = MaterialTheme.typography.labelLarge, color = TextLo)
                         }
+                        Spacer(Modifier.width(8.dp))
+                        Text("${ex.sets} × ${ex.repMin}–${ex.repMax}",
+                            style = MaterialTheme.typography.titleMedium, color = if (isNext) Gold else TextHi)
                     }
                 }
                 GradientButton("Начать тренировку", onClick = { vm.startWorkout(wd.name) },

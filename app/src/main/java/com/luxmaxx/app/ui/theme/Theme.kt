@@ -89,9 +89,9 @@ data class Palette(
 object Palettes {
     val gold = Palette(
         AppTheme.GOLD, light = false,
-        bg = Color(0xFF0A0B0F), surface1 = Color(0xFF14161D), surface2 = Color(0xFF1B1E27), stroke = Color(0xFF2A2E3A),
-        textHi = Color(0xFFF3F4F7), textLo = Color(0xFF9097A6),
-        accent = Color(0xFFFFC14D), accent2 = Color(0xFFFF8A3D), accent3 = Color(0xFFE0553A), onAccent = Color(0xFF1C1200),
+        bg = Color(0xFF101110), surface1 = Color(0xFF191A19), surface2 = Color(0xFF212220), stroke = Color(0xFF383933),
+        textHi = Color(0xFFF3F4F7), textLo = Color(0xFFAFB1A8),
+        accent = Color(0xFFEFCB81), accent2 = Color(0xFFD8A65A), accent3 = Color(0xFFE0553A), onAccent = Color(0xFF1C1200),
         green = Color(0xFF3DDC97), blue = Color(0xFF5AB2FF), violet = Color(0xFFA48BFF), red = Color(0xFFFF6B6B),
         blobs = listOf(Color(0x40FF9A3D), Color(0x229A7BFF), Color(0x1A5AB2FF), Color(0x1FFFC14D)),
     )

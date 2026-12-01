@@ -1,5 +1,10 @@
 package com.luxmaxx.app.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.luxmaxx.app.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -167,10 +172,39 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
         item {
             Column(Modifier.enter(1)) {
                 Text(dateStr.uppercase(ru), style = MaterialTheme.typography.labelSmall, color = Gold)
-                Text(if (name != null) "Погнали, $name" else "Погнали 🔥", style = MaterialTheme.typography.headlineLarge, color = TextHi)
+                Text(if (name != null) "Погнали, $name" else "Твой день", style = MaterialTheme.typography.headlineLarge, color = TextHi)
             }
         }
 
+        item {
+            val shape = RoundedCornerShape(22.dp)
+            Column(
+                Modifier.fillMaxWidth().enter(2).clip(shape).background(Surface1)
+                    .border(1.dp, Stroke, shape).clickable { onNavigate("workout") }
+            ) {
+                Box(Modifier.fillMaxWidth().aspectRatio(2.05f)) {
+                    Image(painterResource(R.drawable.training_studio), null, Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop)
+                    Text(if (trainedToday) "ТРЕНИРОВКА ЗАВЕРШЕНА" else "СЛЕДУЮЩАЯ ТРЕНИРОВКА",
+                        Modifier.padding(14.dp).background(Color(0xDE171A1B), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        color = Color.White, style = MaterialTheme.typography.labelSmall)
+                }
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(if (trainedToday) "Дневник тренировок" else next.name,
+                            style = MaterialTheme.typography.headlineSmall, color = TextHi)
+                        Text(if (trainedToday) "На этой неделе: $weekWorkouts из ${d.profile?.trainingDays ?: 3}"
+                            else "${next.exercises.size} упражнений · ≈ ${next.exercises.sumOf { it.sets } * 3} мин",
+                            style = MaterialTheme.typography.bodyMedium, color = TextLo)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Box(Modifier.size(44.dp).background(Gold, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, "Открыть тренировки", tint = OnAccent)
+                    }
+                }
+            }
+        }
         // ---------- Уровень ----------
         item {
             Box(Modifier.enter(2).clickable { onNavigate("achievements") }) { LevelCard(lvl) }
@@ -181,41 +215,6 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
             WeekStrip(d.workouts.map { it.date }.toSet(),
                 (d.foods.map { it.date } + d.faceChecks.map { it.date } + d.weights.map { it.date }).toSet(),
                 monday, Modifier.enter(3))
-        }
-
-        // ---------- Тренировка ----------
-        item {
-            HeroCard(modifier = Modifier.enter(4), onClick = { onNavigate("workout") }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(if (trainedToday) "СЕГОДНЯ" else "СЛЕДУЮЩАЯ ТРЕНИРОВКА", style = MaterialTheme.typography.labelSmall,
-                            color = OnAccent.copy(alpha = 0.65f))
-                        Text(if (trainedToday) "Выполнено ✓" else next.name, style = MaterialTheme.typography.headlineMedium, color = OnAccent)
-                        Text(
-                            if (trainedToday) "Отдыхай, ешь и спи — мышцы растут сейчас"
-                            else "${next.exercises.size} упражнений · ≈${next.exercises.sumOf { it.sets } * 3} мин",
-                            style = MaterialTheme.typography.bodySmall, color = OnAccent.copy(alpha = 0.75f),
-                        )
-                    }
-                    Text(if (trainedToday) "🏆" else "🏋️", fontSize = 54.sp)
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        Modifier.clip(CircleShape).background(OnAccent).padding(horizontal = 18.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(if (trainedToday) "Дневник" else "Начать", color = Gold, style = MaterialTheme.typography.labelLarge)
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = Gold, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.weight(1f))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("$weekWorkouts/${d.profile?.trainingDays ?: 3}", style = MaterialTheme.typography.headlineSmall, color = OnAccent)
-                        Text("за неделю", style = MaterialTheme.typography.labelSmall, color = OnAccent.copy(alpha = 0.65f))
-                    }
-                }
-            }
         }
 
         // ---------- Питание: тройные кольца ----------

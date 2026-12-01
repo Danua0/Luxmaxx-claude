@@ -82,6 +82,7 @@ import com.luxmaxx.app.ui.theme.TextHi
 import com.luxmaxx.app.ui.theme.TextLo
 
 private val suggestions = listOf(
+    "Измени мой план тренировок",
     "Разбери мои последние тренировки",
     "Составь меню на день под мои калории",
     "Почему у меня не растёт вес?",
@@ -131,11 +132,11 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
         ) {
             if (d.chat.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    AiOrb(170.dp)
+                    AiOrb(108.dp)
                     Spacer(Modifier.height(10.dp))
-                    Text("Чем помочь?", style = MaterialTheme.typography.headlineMedium, color = TextHi)
+                    Text("Что разберём?", style = MaterialTheme.typography.headlineMedium, color = TextHi)
                     Spacer(Modifier.height(4.dp))
-                    Text("Я вижу твой профиль, тренировки, питание и образ — спрашивай что угодно",
+                    Text("Можешь изменить план, обсудить дневник или приложить фото.",
                         style = MaterialTheme.typography.bodyMedium, color = TextLo, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
             }
@@ -150,7 +151,8 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
                             modifier = Modifier
                                 .widthIn(max = 290.dp)
                                 .clip(shape)
-                                .background(Brush.linearGradient(listOf(Gold, GoldDeep)))
+                                .background(Surface2)
+                                .border(1.dp, Stroke, shape)
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
@@ -162,14 +164,13 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
                                     modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)),
                                 )
                             }
-                            Text(m.content, color = OnAccent, style = MaterialTheme.typography.bodyMedium)
+                            Text(m.content, color = TextHi, style = MaterialTheme.typography.bodyMedium)
                         } else MarkdownText(
                             m.content,
                             modifier = Modifier
                                 .widthIn(max = 300.dp)
                                 .clip(shape)
-                                .background(CardGradient)
-                                .border(1.dp, BorderGradient, shape)
+                                .background(Color.Transparent)
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                         )
                     }

@@ -95,36 +95,13 @@ import kotlinx.coroutines.delay
 @Composable
 fun AnimatedBackdrop(modifier: Modifier = Modifier) {
     if (IsRetro) { SynthwaveBackdrop(ThemeState.palette.theme == AppTheme.MIAMI_NIGHT, modifier); return }
-    val t = rememberInfiniteTransition(label = "bg")
-    val a by t.animateFloat(0f, 1f, infiniteRepeatable(tween(16000, easing = LinearEasing)), label = "a")
-    val pulse by t.animateFloat(0.85f, 1.15f, infiniteRepeatable(tween(6000, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "p")
-    val blobs = ThemeState.palette.blobs
     val bg = Bg
-    val line = TextHi
+    val wash = Gold.copy(alpha = if (IsLight) 0.06f else 0.045f)
     Canvas(modifier.fillMaxSize()) {
         drawRect(bg)
-        val w = size.width; val h = size.height
-        val ang = a * 2f * PI.toFloat()
-        fun blob(cx: Float, cy: Float, r: Float, c: Color) = drawCircle(
-            Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), center = Offset(cx, cy), radius = r),
-            radius = r, center = Offset(cx, cy),
-        )
-        blob(w * (0.85f + 0.08f * cos(ang)), h * (0.02f + 0.04f * sin(ang)), w * 0.95f * pulse, blobs[0])
-        blob(w * (0.05f + 0.10f * sin(ang * 0.7f)), h * (0.30f + 0.05f * cos(ang)), w * 0.75f, blobs[1])
-        blob(w * (0.90f + 0.06f * sin(ang * 1.3f)), h * (0.70f + 0.06f * cos(ang * 0.8f)), w * 0.7f / pulse, blobs[2])
-        blob(w * (0.25f + 0.08f * cos(ang * 1.1f)), h * (1.02f), w * 0.8f, blobs[3])
-        // тонкая сетка для глубины
-        val step = 44.dp.toPx()
-        var y = 0f
-        while (y < h * 0.45f) {
-            drawLine(line.copy(alpha = 0.022f * (1 - y / (h * 0.45f))), Offset(0f, y), Offset(w, y), 1f)
-            y += step
-        }
-        var x = 0f
-        while (x < w) {
-            drawLine(line.copy(alpha = 0.016f), Offset(x, 0f), Offset(x, h * 0.45f), 1f)
-            x += step
-        }
+        val center = Offset(size.width, 0f)
+        drawCircle(Brush.radialGradient(listOf(wash, Color.Transparent), center, size.width),
+            size.width, center)
     }
 }
 
