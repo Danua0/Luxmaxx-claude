@@ -109,6 +109,15 @@ data class SavedProgram(
 )
 
 @Serializable
+sealed class CoachProposal {
+    @Serializable
+    data class Add(val day: SavedWorkoutDay) : CoachProposal()
+
+    @Serializable
+    data class Replace(val program: SavedProgram) : CoachProposal()
+}
+
+@Serializable
 data class Looks(
     // Кумир
     val idolName: String = "",
@@ -148,4 +157,6 @@ data class AppData(
     val theme: String = "GOLD",
     val homeEquipment: Set<Equip> = emptySet(),
     val customProgram: SavedProgram? = null,
+    val extraWorkoutDays: List<SavedWorkoutDay> = emptyList(),
+    val coachProposal: CoachProposal? = null,
 )
