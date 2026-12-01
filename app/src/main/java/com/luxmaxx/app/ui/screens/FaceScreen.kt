@@ -1,5 +1,7 @@
 package com.luxmaxx.app.ui.screens
 
+import com.luxmaxx.app.R
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -152,7 +154,7 @@ fun FaceScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            HeroBanner("Лицо", "Сканер на телефоне + AI-разбор кожи. Фото уходит в DeepSeek только по кнопке.", "✨",
+            HeroBanner("Лицо", "Сканер на телефоне + AI-разбор кожи. Фото уходит в DeepSeek только по кнопке.", R.drawable.photo_skin,
                 accent = Violet, modifier = Modifier.padding(top = 12.dp).enter(0))
         }
 
@@ -188,7 +190,7 @@ fun FaceScreen(vm: AppViewModel) {
                     Text("Индекс ширины снижается, когда уходят отёки и лишний жир. Сравнивай только фото в одинаковых условиях.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                warning?.let { Text("⚠️ $it", color = Amber, style = MaterialTheme.typography.bodySmall) }
+                warning?.let { Text("$it", color = Amber, style = MaterialTheme.typography.bodySmall) }
 
                 photoPath?.let { p ->
                     Row(
@@ -313,7 +315,7 @@ fun FaceScreen(vm: AppViewModel) {
                         modifier = Modifier.clickable { expanded = if (expanded == c.id) null else c.id })
                     if (expanded == c.id) MarkdownText(c.aiAdvice, accent = Violet)
                 } else {
-                    Pill(if (busy) "AI думает…" else "✨ Получить советы AI", Violet,
+                    Pill(if (busy) "AI думает…" else "Получить советы AI", Violet,
                         Modifier.clickable(enabled = !busy) { vm.faceAdvice(c); expanded = c.id })
                 }
             }

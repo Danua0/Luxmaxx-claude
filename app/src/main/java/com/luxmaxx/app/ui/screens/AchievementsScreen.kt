@@ -93,7 +93,7 @@ fun AchievementsScreen(vm: AppViewModel, onBack: () -> Unit) {
                     .padding(vertical = 12.dp, horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Medal(a.emoji, Color(a.color), unlocked, 64.dp, prog)
+                Medal(a.id, Color(a.color), unlocked, 64.dp, prog)
                 Spacer(Modifier.height(6.dp))
                 Text(a.title, style = MaterialTheme.typography.labelLarge, color = if (unlocked) TextHi else TextLo,
                     textAlign = TextAlign.Center, maxLines = 2)
@@ -129,9 +129,9 @@ fun LevelCard(lvl: LevelInfo, done: Int? = null, total: Int? = null, modifier: M
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text("${lvl.rank.emoji} ${lvl.rank.title}", style = MaterialTheme.typography.headlineSmall, color = TextHi)
+                Text(lvl.rank.title, style = MaterialTheme.typography.headlineSmall, color = TextHi)
                 Text("${lvl.xp} XP · до ${lvl.level + 1} уровня ${lvl.toNext} XP", style = MaterialTheme.typography.bodySmall, color = TextLo)
-                if (next != null) Text("Следующий ранг: ${next.emoji} ${next.title} (ур. ${next.minLevel})",
+                if (next != null) Text("Следующий ранг: ${next.title} (ур. ${next.minLevel})",
                     style = MaterialTheme.typography.labelMedium, color = Gold)
             }
         }
@@ -161,7 +161,7 @@ fun CelebrationOverlay(c: AppViewModel.Celebration, onDismiss: () -> Unit) {
             Modifier.padding(32.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Medal(c.emoji, Color(c.color), true, 150.dp)
+            Medal(c.id, Color(c.color), true, 150.dp)
             Spacer(Modifier.height(18.dp))
             Text(c.title, style = MaterialTheme.typography.headlineLarge, color = TextHi, textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))

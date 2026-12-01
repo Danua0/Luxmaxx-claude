@@ -1,5 +1,11 @@
 package com.luxmaxx.app.ui.screens
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+
+import com.luxmaxx.app.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,21 +82,21 @@ import com.luxmaxx.app.ui.theme.TextHi
 import com.luxmaxx.app.ui.theme.TextLo
 import com.luxmaxx.app.ui.theme.Violet
 
-private data class Preset(val name: String, val kcal: Int, val p: Int, val c: Int, val f: Int, val emoji: String = "🍽")
+private data class Preset(val name: String, val kcal: Int, val p: Int, val c: Int, val f: Int, val photo: Int)
 
 private val presets = listOf(
-    Preset("Куриная грудка 150 г", 165, 35, 0, 3, "🍗"),
-    Preset("3 яйца", 210, 18, 1, 15, "🥚"),
-    Preset("Рис 100 г (сух.)", 345, 7, 76, 1, "🍚"),
-    Preset("Гречка 100 г (сух.)", 330, 13, 68, 3, "🌾"),
-    Preset("Овсянка 80 г", 300, 10, 52, 5, "🥣"),
-    Preset("Творог 5% 200 г", 240, 34, 6, 10, "🧀"),
-    Preset("Протеин 1 скуп", 120, 24, 3, 1, "🥤"),
-    Preset("Банан", 105, 1, 27, 0, "🍌"),
-    Preset("Молоко 2.5% 250 мл", 130, 7, 12, 6, "🥛"),
-    Preset("Арахисовая паста 30 г", 180, 7, 6, 15, "🥜"),
-    Preset("Говядина 150 г", 280, 39, 0, 14, "🥩"),
-    Preset("Макароны 100 г (сух.)", 350, 12, 70, 2, "🍝"),
+    Preset("Куриная грудка 150 г", 165, 35, 0, 3, R.drawable.photo_chicken),
+    Preset("3 яйца", 210, 18, 1, 15, R.drawable.photo_eggs),
+    Preset("Рис 100 г (сух.)", 345, 7, 76, 1, R.drawable.photo_rice),
+    Preset("Гречка 100 г (сух.)", 330, 13, 68, 3, R.drawable.photo_buckwheat),
+    Preset("Овсянка 80 г", 300, 10, 52, 5, R.drawable.photo_oats),
+    Preset("Творог 5% 200 г", 240, 34, 6, 10, R.drawable.photo_curd),
+    Preset("Протеин 1 скуп", 120, 24, 3, 1, R.drawable.photo_protein),
+    Preset("Банан", 105, 1, 27, 0, R.drawable.photo_banana),
+    Preset("Молоко 2.5% 250 мл", 130, 7, 12, 6, R.drawable.photo_milk),
+    Preset("Арахисовая паста 30 г", 180, 7, 6, 15, R.drawable.photo_peanut),
+    Preset("Говядина 150 г", 280, 39, 0, 14, R.drawable.photo_beef),
+    Preset("Макароны 100 г (сух.)", 350, 12, 70, 2, R.drawable.photo_pasta),
 )
 
 @Composable
@@ -114,7 +120,7 @@ fun NutritionScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            HeroBanner("Питание", "Цель: ${t.kcal} ккал · ${t.protein} г белка в день", "🥩", accent = Green, modifier = Modifier.padding(top = 10.dp).enter(0))
+            HeroBanner("Питание", "Цель: ${t.kcal} ккал · ${t.protein} г белка в день", R.drawable.photo_nutrition, accent = Green, modifier = Modifier.padding(top = 10.dp).enter(0))
         }
         item {
             SectionCard(modifier = Modifier.enter(1)) {
@@ -144,7 +150,7 @@ fun NutritionScreen(vm: AppViewModel) {
                 Text(
                     when {
                         left > 300 -> "Осталось $left ккал и ${(t.protein - prot).coerceAtLeast(0)} г белка. Без профицита мышцы не растут!"
-                        left > -200 -> "Норма выполнена 👌"
+                        left > -200 -> "Норма выполнена "
                         else -> "Перебор на ${-left} ккал — не страшно разово, но следи за темпом набора."
                     },
                     style = MaterialTheme.typography.bodySmall, color = TextLo,
@@ -189,16 +195,21 @@ fun NutritionScreen(vm: AppViewModel) {
         }
         item {
             SectionCard("Быстро добавить", icon = Icons.Filled.Bolt) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    presets.forEach { pr ->
-                        Column(
-                            Modifier.clip(RoundedCornerShape(14.dp)).background(Surface1)
-                                .border(1.dp, Stroke, RoundedCornerShape(14.dp))
-                                .clickable { vm.addFood(pr.name, pr.kcal, pr.p, pr.c, pr.f); vm.message.value = "+ ${pr.name}" }
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Text("${pr.emoji}  ${pr.name}", style = MaterialTheme.typography.labelLarge, color = TextHi)
-                            Text("${pr.kcal} ккал · Б${pr.p}", style = MaterialTheme.typography.labelMedium, color = TextLo)
+                presets.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { pr ->
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Surface1)
+                                    .border(1.dp, Stroke, RoundedCornerShape(14.dp))
+                                    .clickable { vm.addFood(pr.name, pr.kcal, pr.p, pr.c, pr.f); vm.message.value = "+ ${pr.name}" }
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Image(painterResource(pr.photo), null, Modifier.size(42.dp).clip(RoundedCornerShape(8.dp)),
+                                    contentScale = ContentScale.Fit)
+                                Text(pr.name, style = MaterialTheme.typography.labelLarge, color = TextHi)
+                                Text("${pr.kcal} ккал · Б ${pr.p} г", style = MaterialTheme.typography.labelMedium, color = TextLo)
+                            }
                         }
                     }
                 }

@@ -158,8 +158,8 @@ data class FaceAiResult(
     val observations: String, val advice: String,
 ) {
     fun asText() = listOf(
-        observations.takeIf { it.isNotBlank() }?.let { "👀 Что видно:\n$it" },
-        advice.takeIf { it.isNotBlank() }?.let { "📋 План:\n$it" },
+        observations.takeIf { it.isNotBlank() }?.let { "Что видно:\n$it" },
+        advice.takeIf { it.isNotBlank() }?.let { "План:\n$it" },
     ).filterNotNull().joinToString("\n\n")
 }
 

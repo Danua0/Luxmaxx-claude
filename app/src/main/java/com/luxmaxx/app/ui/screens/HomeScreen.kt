@@ -1,5 +1,8 @@
 package com.luxmaxx.app.ui.screens
 
+import androidx.compose.material.icons.filled.Palette
+import com.luxmaxx.app.ui.components.WeeklyMuscleLoad
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.layout.ContentScale
@@ -62,13 +65,11 @@ import com.luxmaxx.app.today
 import com.luxmaxx.app.ui.components.AnimatedNumber
 import com.luxmaxx.app.ui.components.ConcentricRings
 import com.luxmaxx.app.ui.components.GradientButton
-import com.luxmaxx.app.ui.components.HeatLegend
 import com.luxmaxx.app.ui.components.HeroCard
 import com.luxmaxx.app.ui.components.IconBadge
 import com.luxmaxx.app.ui.components.LineChart
 import com.luxmaxx.app.ui.components.LogoMark
 import com.luxmaxx.app.ui.components.Medal
-import com.luxmaxx.app.ui.components.MuscleMap
 import com.luxmaxx.app.ui.components.NumberField
 import com.luxmaxx.app.ui.components.Pill
 import com.luxmaxx.app.ui.components.ProgressRing
@@ -125,8 +126,6 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
     val lvl = vm.levelInfo(d)
     val streak = Progress.streak(d)
     val weekSets = Muscles.weeklySets(d.workouts)
-    val heat = Muscles.heat(weekSets)
-    val lagging = Muscles.lagging(weekSets)
     val ach = Progress.achievements.map { it to it.progress(d, t.protein).coerceIn(0f, 1f) }
     val unlockedCount = ach.count { it.second >= 1f }
 
@@ -149,13 +148,13 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
                             vm.setTheme(all[(ThemeState.palette.theme.ordinal + 1) % all.size])
                         },
                     contentAlignment = Alignment.Center,
-                ) { Text(ThemeState.palette.theme.emoji, fontSize = 16.sp) }
+                ) { Icon(Icons.Filled.Palette, "Сменить тему", tint = Gold, modifier = Modifier.size(19.dp)) }
                 Spacer(Modifier.width(8.dp))
                 if (streak > 0) Row(
                     Modifier.clip(CircleShape).background(Red.copy(alpha = 0.18f)).padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("🔥", fontSize = 14.sp)
+                    Text("Серия", style = MaterialTheme.typography.labelMedium, color = Red)
                     Text(" $streak", style = MaterialTheme.typography.labelLarge, color = Red)
                 }
                 Spacer(Modifier.width(8.dp))
@@ -260,14 +259,8 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
 
         // ---------- Карта мышц ----------
         item {
-            SectionCard("Прокачка за неделю", icon = Icons.Filled.Accessibility, accent = GoldDeep, modifier = Modifier.enter(7)) {
-                MuscleMap(heat, Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { HeatLegend() }
-                if (d.workouts.isEmpty()) Text("Начни тренироваться — мышцы на силуэте начнут светиться.",
-                    style = MaterialTheme.typography.bodySmall, color = TextLo)
-                else if (lagging.isNotEmpty()) Text("Отстают на этой неделе: ${lagging.joinToString { it.title.lowercase() }}",
-                    style = MaterialTheme.typography.bodySmall, color = Gold)
-                else Text("Все основные группы получили норму — красавчик 🔥", style = MaterialTheme.typography.bodySmall, color = Green)
+            SectionCard("Нагрузка за 7 дней", icon = Icons.Filled.Accessibility, modifier = Modifier.enter(7)) {
+                WeeklyMuscleLoad(weekSets)
             }
         }
 
@@ -277,7 +270,7 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(ach.sortedByDescending { it.second }.take(10)) { (a, p) ->
                         Column(Modifier.width(76.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Medal(a.emoji, Color(a.color), p >= 1f, 64.dp, p)
+                            Medal(a.id, Color(a.color), p >= 1f, 64.dp, p)
                             Text(a.title, style = MaterialTheme.typography.labelMedium, color = if (p >= 1f) TextHi else TextLo,
                                 maxLines = 2, textAlign = TextAlign.Center)
                         }
@@ -316,13 +309,13 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
                             Text("Кожа ${faceToday.skin}/10 · Высыпания ${faceToday.acne} · Отёки ${faceToday.puffiness}",
                                 style = MaterialTheme.typography.bodySmall, color = TextLo)
                         } else {
-                            Text("Сделай фото дня 📸", style = MaterialTheme.typography.titleSmall, color = TextHi)
+                            Text("Сделай фото дня ", style = MaterialTheme.typography.titleSmall, color = TextHi)
                             Text("Утром, при одном свете — так видна реальная динамика",
                                 style = MaterialTheme.typography.bodySmall, color = TextLo)
                         }
                         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Pill("💈 Волосы", Violet); Pill("🧥 Стиль", Blue)
-                            if (d.looks.idolName.isNotBlank()) Pill("⭐ ${d.looks.idolName.take(12)}", Gold)
+                            Pill("Волосы", Violet); Pill("Стиль", Blue)
+                            if (d.looks.idolName.isNotBlank()) Pill("${d.looks.idolName.take(12)}", Gold)
                         }
                     }
                 }
@@ -387,7 +380,7 @@ private fun WeekStrip(trained: Set<String>, active: Set<String>, monday: LocalDa
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
-                        did -> Text("💪", fontSize = 15.sp)
+                        did -> Text("✓", color = OnAccent)
                         any -> Box(Modifier.size(6.dp).clip(CircleShape).background(Gold))
                         else -> Text("${day.dayOfMonth}", style = MaterialTheme.typography.labelMedium,
                             color = if (day.isAfter(todayD)) TextLo.copy(alpha = 0.5f) else TextLo)

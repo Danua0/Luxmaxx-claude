@@ -106,7 +106,7 @@ object Programs {
         val w = last.maxOf { it.weight }
         val allTop = last.size >= ex.sets && last.all { it.reps >= ex.repMax }
         val fmt = { d: Double -> if (d % 1.0 == 0.0) d.toInt().toString() else d.toString() }
-        return if (allTop) "🔥 Ты добил ${ex.repMax} во всех подходах — сегодня ставь ${fmt(w + 2.5)} кг"
+        return if (allTop) "Ты добил ${ex.repMax} во всех подходах — сегодня ставь ${fmt(w + 2.5)} кг"
         else "Прошлый раз: ${last.joinToString { "${fmt(it.weight)}×${it.reps}" }}. Цель — добавить хотя бы 1 повтор."
     }
 

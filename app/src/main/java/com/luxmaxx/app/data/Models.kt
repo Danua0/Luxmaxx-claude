@@ -20,10 +20,10 @@ enum class Experience(val title: String) {
 }
 
 @Serializable
-enum class Equip(val title: String, val emoji: String) {
-    DUMBBELLS("Гантели", "🏋️"),
-    BAR("Турник", "🪜"),
-    BANDS("Резинки", "🎗️"),
+enum class Equip(val title: String) {
+    DUMBBELLS("Гантели"),
+    BAR("Турник"),
+    BANDS("Резинки"),
 }
 
 @Serializable
