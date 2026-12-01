@@ -84,6 +84,7 @@ import com.luxmaxx.app.ui.screens.WorkoutScreen
 import com.luxmaxx.app.ui.theme.Gold
 import com.luxmaxx.app.ui.theme.GoldDeep
 import com.luxmaxx.app.ui.theme.LuxTheme
+import com.luxmaxx.app.ui.theme.OnAccent
 import com.luxmaxx.app.ui.theme.Stroke
 import com.luxmaxx.app.ui.theme.Surface1
 import com.luxmaxx.app.ui.theme.Surface2
@@ -228,7 +229,7 @@ private fun FloatingNavBar(current: String?, onSelect: (String) -> Unit) {
         tabs.forEach { t ->
             val sel = current == t.route
             val weight by animateFloatAsState(if (sel) 2.1f else 1f, spring(dampingRatio = 0.7f, stiffness = 400f), label = "w")
-            val iconColor by animateColorAsState(if (sel) Color(0xFF1C1200) else TextLo, label = "c")
+            val iconColor by animateColorAsState(if (sel) OnAccent else TextLo, label = "c")
             val bounce by animateFloatAsState(if (sel) 1.12f else 1f, spring(dampingRatio = 0.35f, stiffness = 500f), label = "b")
             Row(
                 Modifier

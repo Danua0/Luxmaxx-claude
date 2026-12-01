@@ -59,6 +59,7 @@ enum class AppTheme(val title: String, val subtitle: String) {
     LIGHT("Светлая", "Стекло и архитектура"),
     MIAMI("Неон Майами", "Тёплый горизонт"),
     MIAMI_NIGHT("Майами ночь", "Ночная улица"),
+    ASTRYX_MATCHA("Astryx Matcha", "Матча и беговые дорожки"),
 }
 
 data class Palette(
@@ -127,6 +128,7 @@ object Palettes {
         AppTheme.LIGHT -> light
         AppTheme.MIAMI -> miami
         AppTheme.MIAMI_NIGHT -> miamiNight
+        AppTheme.ASTRYX_MATCHA -> AstryxMatcha
     }
 }
 
@@ -226,7 +228,22 @@ fun LuxTheme(content: @Composable () -> Unit) {
     val p = ThemeState.palette
     val type = remember(p) { typography(p) }
     val scheme = remember(p) {
-        if (p.light) lightColorScheme(
+        if (p.theme == AppTheme.ASTRYX_MATCHA) lightColorScheme(
+            primary = p.accent, onPrimary = p.onAccent,
+            primaryContainer = p.stroke, onPrimaryContainer = p.textHi,
+            secondary = p.accent2, onSecondary = p.onAccent,
+            secondaryContainer = p.stroke, onSecondaryContainer = p.textHi,
+            tertiary = p.blue, onTertiary = p.onAccent,
+            tertiaryContainer = lerp(p.surface1, p.blue, 0.12f), onTertiaryContainer = p.blue,
+            error = p.red, onError = p.onAccent,
+            background = p.bg, onBackground = p.textHi,
+            surface = p.surface1, onSurface = p.textHi,
+            surfaceVariant = p.bg, onSurfaceVariant = p.textLo,
+            surfaceContainerLowest = p.surface1, surfaceContainerLow = p.surface1,
+            surfaceContainer = p.surface1, surfaceContainerHigh = p.bg, surfaceContainerHighest = p.stroke,
+            outline = p.textLo, outlineVariant = p.stroke, surfaceTint = p.accent,
+            inverseSurface = p.textHi, inverseOnSurface = p.onAccent, inversePrimary = p.stroke,
+        ) else if (p.light) lightColorScheme(
             primary = p.accent, onPrimary = p.onAccent, secondary = p.blue, tertiary = p.green,
             background = p.bg, onBackground = p.textHi, surface = p.bg, onSurface = p.textHi,
             surfaceVariant = p.surface2, onSurfaceVariant = p.textLo,

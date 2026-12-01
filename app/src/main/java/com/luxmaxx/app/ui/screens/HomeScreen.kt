@@ -70,6 +70,7 @@ import com.luxmaxx.app.ui.components.IconBadge
 import com.luxmaxx.app.ui.components.LineChart
 import com.luxmaxx.app.ui.components.LogoMark
 import com.luxmaxx.app.ui.components.Medal
+import com.luxmaxx.app.ui.components.MatchaWorkoutCover
 import com.luxmaxx.app.ui.components.NumberField
 import com.luxmaxx.app.ui.components.Pill
 import com.luxmaxx.app.ui.components.ProgressRing
@@ -176,6 +177,14 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
         }
 
         item {
+            val status = if (trainedToday) "ТРЕНИРОВКА ЗАВЕРШЕНА" else "СЛЕДУЮЩАЯ ТРЕНИРОВКА"
+            val title = if (trainedToday) "Дневник тренировок" else next.name
+            val details = if (trainedToday) "На этой неделе: $weekWorkouts из ${d.profile?.trainingDays ?: 3}"
+                else "${next.exercises.size} упражнений · ≈ ${next.exercises.sumOf { it.sets } * 3} мин"
+            if (ThemeState.palette.theme == AppTheme.ASTRYX_MATCHA) {
+                MatchaWorkoutCover(status, title, details, Modifier.enter(2)) { onNavigate("workout") }
+                return@item
+            }
             val shape = RoundedCornerShape(22.dp)
             Column(
                 Modifier.fillMaxWidth().enter(2).clip(shape).background(Surface1)
@@ -184,17 +193,16 @@ fun HomeScreen(vm: AppViewModel, onProfile: () -> Unit, onNavigate: (String) -> 
                 Box(Modifier.fillMaxWidth().aspectRatio(2.05f)) {
                     Image(painterResource(R.drawable.training_studio), null, Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop)
-                    Text(if (trainedToday) "ТРЕНИРОВКА ЗАВЕРШЕНА" else "СЛЕДУЮЩАЯ ТРЕНИРОВКА",
+                    Text(status,
                         Modifier.padding(14.dp).background(Color(0xDE171A1B), CircleShape)
                             .padding(horizontal = 10.dp, vertical = 5.dp),
                         color = Color.White, style = MaterialTheme.typography.labelSmall)
                 }
                 Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(if (trainedToday) "Дневник тренировок" else next.name,
+                        Text(title,
                             style = MaterialTheme.typography.headlineSmall, color = TextHi)
-                        Text(if (trainedToday) "На этой неделе: $weekWorkouts из ${d.profile?.trainingDays ?: 3}"
-                            else "${next.exercises.size} упражнений · ≈ ${next.exercises.sumOf { it.sets } * 3} мин",
+                        Text(details,
                             style = MaterialTheme.typography.bodyMedium, color = TextLo)
                     }
                     Spacer(Modifier.width(12.dp))
