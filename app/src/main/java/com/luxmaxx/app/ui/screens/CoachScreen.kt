@@ -3,6 +3,10 @@ package com.luxmaxx.app.ui.screens
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,7 +49,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,12 +94,12 @@ private val suggestions = listOf(
 fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
     val d by vm.data.collectAsStateWithLifecycle()
     val busy by vm.aiBusy.collectAsStateWithLifecycle()
-    var input by remember { mutableStateOf("") }
-    var selectedImagePath by remember { mutableStateOf<String?>(null) }
+    var input by rememberSaveable { mutableStateOf("") }
+    var selectedImagePath by rememberSaveable { mutableStateOf<String?>(null) }
     val proposedProgram by vm.proposedProgram.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        uri?.let { vm.importChatPhoto(it)?.let { file -> selectedImagePath = file.absolutePath } }
+        uri?.let { vm.importChatPhoto(it)?.let { file -> selectedImagePath?.let { File(it).delete() }; selectedImagePath = file.absolutePath } }
     }
 
     LaunchedEffect(d.chat.size, busy) {
@@ -189,10 +192,12 @@ fun CoachScreen(vm: AppViewModel, onProfile: () -> Unit) {
                 val plan = proposedProgram!!
                 Text(plan.title, color = TextHi, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(plan.description, color = TextLo, style = MaterialTheme.typography.bodySmall)
-                plan.days.forEach { day ->
-                    Text(day.name, color = TextHi, fontWeight = FontWeight.SemiBold)
-                    day.exercises.forEach { ex ->
-                        Text("• ${ex.name} — ${ex.sets}×${ex.repMin}–${ex.repMax}", color = TextLo, style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
+                    plan.days.forEach { day ->
+                        Text(day.name, color = TextHi, fontWeight = FontWeight.SemiBold)
+                        day.exercises.forEach { ex ->
+                            Text("• ${ex.name} — ${ex.sets}×${ex.repMin}–${ex.repMax}", color = TextLo, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

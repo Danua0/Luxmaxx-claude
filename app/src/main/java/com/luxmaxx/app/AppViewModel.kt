@@ -56,7 +56,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = Repository(app)
     private val _data = MutableStateFlow(repo.load())
     val data: StateFlow<AppData> = _data.asStateFlow()
-    private val saveQueue = Channel<AppData>(Channel.UNLIMITED)
+    private val saveQueue = Channel<AppData>(Channel.CONFLATED)
     private val stateJson = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     val proposedProgram = MutableStateFlow<SavedProgram?>(null)
     val aiBusy = MutableStateFlow(false)
@@ -382,7 +382,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- AI-тренер ----------
     fun sendChat(text: String, imagePath: String? = null) {
-        if (text.isBlank() && imagePath.isNullOrBlank()) return
+        if (aiBusy.value || (text.isBlank() && imagePath.isNullOrBlank())) return
         val userText = text.trim().ifBlank { "Проанализируй прикреплённое фото и дай рекомендации с учётом моих данных в Luxxmaxx." }
         mutate { it.copy(chat = it.chat + ChatMessage("user", userText, imagePath)) }
         ai {
@@ -390,7 +390,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             // AI получает структурированные данные приложения целиком. Секрет API и внутренние пути к файлам не передаются.
             val safeData = d.copy(
                 apiKey = "",
-                chat = d.chat.map { it.copy(imagePath = null) },
+                chat = emptyList(),
                 faceChecks = d.faceChecks.map { it.copy(photoPath = null) },
                 looks = d.looks.copy(idolPhotoPath = null, hairPhotoPath = null, outfitPhotoPath = null),
             )
@@ -401,8 +401,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 $contextJson
 
 Ты можешь предложить изменение тренировочной программы. Создавай action ТОЛЬКО если пользователь прямо просит составить, изменить или перестроить программу; при обычном обсуждении или вопросе actions=[] . Не утверждай, что что-либо уже изменено. Если пользователь прямо просит изменить программу, верни JSON с reply и actions
-val history = d.chat.takeLast(30).map { ChatMessage(it.role, it.content) }
-            val imageFile = imagePath?.let { File(it) }?.takeIf { it.exists() }
+Действующая программа: ${program(d)}
+Формат ответа: {"reply":"Ответ пользователю","actions":[]}.
+Для замены программы добавь в actions объект {"type":"replace_training_plan","title":"Название","description":"Описание","days":[{"name":"День 1","exercises":[{"name":"Упражнение","sets":3,"repMin":8,"repMax":12,"tip":"Техника"}]}]}.
+Передавай программу целиком. Пользователь увидит её перед применением.
+""".trimIndent()
+            val history = d.chat.map { ChatMessage(it.role, it.content) }
+            val imageFile = imagePath?.let { File(it) }
             val imageBase64 = imageFile?.let { ImageEncoder.toJpegBase64(it) }
             val raw = DeepSeekClient.chat(
                 d.apiKey,
