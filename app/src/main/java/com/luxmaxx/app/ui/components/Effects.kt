@@ -99,9 +99,11 @@ fun PhotoBackdrop(palette: Palette, modifier: Modifier = Modifier) {
         AppTheme.LIGHT -> R.drawable.photo_architecture
         AppTheme.MIAMI -> R.drawable.photo_sunset
         AppTheme.MIAMI_NIGHT -> R.drawable.photo_concrete
+        AppTheme.ASTRYX_MATCHA -> null
     }
     val tint = palette.bg
     Box(modifier.background(tint)) {
+        if (photo == null) return@Box
         Image(painterResource(photo), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
             tint.copy(alpha = if (palette.light) 0.74f else 0.66f),
@@ -252,6 +254,17 @@ fun HeroBanner(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},
 ) {
+    if (ThemeState.palette.theme == AppTheme.ASTRYX_MATCHA) {
+        Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Surface1)) {
+            Image(painterResource(photo), null, Modifier.fillMaxWidth().height(124.dp), contentScale = ContentScale.Crop)
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, style = MaterialTheme.typography.headlineMedium, color = TextHi)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = TextLo)
+                content()
+            }
+        }
+        return
+    }
     val shape = RoundedCornerShape(20.dp)
     Box(modifier.fillMaxWidth().heightIn(min = 202.dp).clip(shape).background(Color.Black)) {
         Image(painterResource(photo), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)

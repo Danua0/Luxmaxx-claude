@@ -1,0 +1,13 @@
+{
+  "name": "luxmaxx-astryx-tokens",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18.0" },
+  "scripts": {
+    "sync": "astryx theme eject matcha .matcha --overwrite && node sync-matcha.mjs"
+  },
+  "devDependencies": {
+    "@astryxdesign/cli": "0.7.17",
+    "@astryxdesign/core": "0.7.17"
+  }
+}
